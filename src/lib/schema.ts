@@ -91,6 +91,7 @@ interface SoftwareApplicationInput {
   operatingSystem?: string;
   path: string;
   image: string;
+  installUrl?: string;
 }
 
 export function softwareApplicationSchema({
@@ -100,6 +101,7 @@ export function softwareApplicationSchema({
   operatingSystem,
   path,
   image,
+  installUrl,
 }: SoftwareApplicationInput): JsonLdNode {
   return {
     "@context": "https://schema.org",
@@ -108,6 +110,7 @@ export function softwareApplicationSchema({
     description,
     applicationCategory,
     ...(operatingSystem ? { operatingSystem } : {}),
+    ...(installUrl ? { installUrl } : {}),
     url: `${SITE_URL}${path}`,
     image: `${SITE_URL}${image}`,
     inLanguage: "en",

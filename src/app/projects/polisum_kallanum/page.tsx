@@ -9,6 +9,7 @@ import {
     IconSearch,
     IconTrophy,
     IconCards,
+    IconBrandGooglePlay,
 } from "@tabler/icons-react";
 import Link from "next/link";
 import Image from "next/image";
@@ -64,6 +65,9 @@ const itemBreadcrumbs = [
     { name: "Home", path: "/" },
     { name: "Polisum Kallanum", path: "/projects/polisum_kallanum" },
 ];
+
+const PLAY_STORE_URL =
+    "https://play.google.com/store/apps/details?id=com.polisum.game";
 
 const PolisumKallanumPage: React.FC = () => {
     const characters = [
@@ -158,6 +162,7 @@ const PolisumKallanumPage: React.FC = () => {
                         applicationCategory: "GameApplication",
                         path: "/projects/polisum_kallanum",
                         image: "/projects/polisum_kallanum/banner.png",
+                        installUrl: PLAY_STORE_URL,
                     }),
                     breadcrumbSchema(itemBreadcrumbs),
                 ]}
@@ -203,6 +208,23 @@ const PolisumKallanumPage: React.FC = () => {
                             <p className="text-xl md:text-2xl text-gray-600">
                                 Traditional Kerala Paper Game
                             </p>
+                            <a
+                                href={PLAY_STORE_URL}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-3 mt-6 px-6 py-3 rounded-full bg-black text-white hover:bg-gray-800 transition-colors"
+                                aria-label="Get Polisum Kallanum on Google Play"
+                            >
+                                <IconBrandGooglePlay size={26} />
+                                <span className="text-left leading-tight">
+                                    <span className="block text-[11px] uppercase tracking-wide text-gray-300">
+                                        Get it on
+                                    </span>
+                                    <span className="block text-lg font-semibold -mt-0.5">
+                                        Google Play
+                                    </span>
+                                </span>
+                            </a>
                         </div>
                     </div>
 
