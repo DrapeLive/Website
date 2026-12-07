@@ -10,9 +10,10 @@ import {
   useRef,
   useState,
 } from "react";
+import { QRCodeSVG } from "qrcode.react";
 import {
-  FAQS,
   formatPrice,
+  PAYMENT,
   PLANS,
   SESSION,
   type PlanKey,
@@ -50,6 +51,449 @@ function usePlanSelection() {
   return context;
 }
 
+const PAYMENT_STORAGE_KEY = "drape:pending-payment";
+const PAYMENT_TTL_MS = 30 * 60 * 1_000;
+const UPI_ID_PATTERN = /^[a-zA-Z0-9.\-_]{2,}@[a-zA-Z]{2,}$/;
+
+type PendingPayment = {
+  plan: PlanKey;
+  reference: string;
+  startedAt: number;
+};
+
+function createReference() {
+  return `DRAPE${Date.now().toString(36).toUpperCase()}`;
+}
+
+export function buildUpiUri(plan: PlanKey, reference = createReference()) {
+  const params: Record<string, string> = {
+    pa: PAYMENT.upiId,
+    pn: PAYMENT.payeeName,
+    am: SESSION[plan].price.toFixed(2),
+    cu: "INR",
+    tn: `Drape ${SESSION[plan].name} - Flutter session`,
+    tr: reference,
+  };
+
+  const query = Object.entries(params)
+    .map(
+      ([key, value]) =>
+        // Keep "@" in the VPA readable for older UPI apps.
+        `${key}=${encodeURIComponent(value).replace(/%40/g, "@")}`,
+    )
+    .join("&");
+
+  return `upi://pay?${query}`;
+}
+
+function readPendingPayment(): PendingPayment | null {
+  try {
+    const raw = window.sessionStorage.getItem(PAYMENT_STORAGE_KEY);
+    if (!raw) return null;
+
+    const parsed = JSON.parse(raw) as Partial<PendingPayment>;
+    if (parsed.plan !== "basic" && parsed.plan !== "premium") return null;
+    if (typeof parsed.reference !== "string") return null;
+    if (
+      typeof parsed.startedAt !== "number" ||
+      Date.now() - parsed.startedAt > PAYMENT_TTL_MS
+    ) {
+      window.sessionStorage.removeItem(PAYMENT_STORAGE_KEY);
+      return null;
+    }
+
+    return {
+      plan: parsed.plan,
+      reference: parsed.reference,
+      startedAt: parsed.startedAt,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writePendingPayment(payment: PendingPayment) {
+  try {
+    window.sessionStorage.setItem(
+      PAYMENT_STORAGE_KEY,
+      JSON.stringify(payment),
+    );
+  } catch {
+    // Storage can be unavailable in private mode; the flow still works.
+  }
+}
+
+function clearPendingPayment() {
+  try {
+    window.sessionStorage.removeItem(PAYMENT_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
+function isMobileUpiDevice() {
+  const userAgent = navigator.userAgent;
+  if (/android|iphone|ipod/i.test(userAgent)) return true;
+  // iPadOS reports itself as a Mac; touch points reveal the difference.
+  return /macintosh/i.test(userAgent) && navigator.maxTouchPoints > 1;
+}
+
+type PaymentContextValue = {
+  startPayment: (plan: PlanKey) => void;
+};
+
+const PaymentContext = createContext<PaymentContextValue | null>(null);
+
+function usePayment() {
+  const context = useContext(PaymentContext);
+  if (!context) {
+    throw new Error(
+      "Payment components must be rendered inside PaymentProvider.",
+    );
+  }
+  return context;
+}
+
+export function PaymentProvider({ children }: { children: ReactNode }) {
+  const [pending, setPending] = useState<PendingPayment | null>(null);
+  const [dialog, setDialog] = useState<"qr" | "complete" | null>(null);
+  const [notice, setNotice] = useState("");
+
+  // Restore the popup after a reload or when the customer returns from the
+  // UPI app. The initial restore runs after hydration to avoid a mismatch.
+  useEffect(() => {
+    const revealPendingPayment = () => {
+      if (document.visibilityState !== "visible") return;
+      const stored = readPendingPayment();
+      if (!stored) return;
+      setPending(stored);
+      setDialog("complete");
+    };
+
+    const timer = window.setTimeout(revealPendingPayment, 0);
+    document.addEventListener("visibilitychange", revealPendingPayment);
+    window.addEventListener("focus", revealPendingPayment);
+
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", revealPendingPayment);
+      window.removeEventListener("focus", revealPendingPayment);
+    };
+  }, []);
+
+  const startPayment = (plan: PlanKey) => {
+    if (!UPI_ID_PATTERN.test(PAYMENT.upiId)) {
+      setNotice(
+        "Online payment is not configured yet. Please contact us on WhatsApp to complete your registration.",
+      );
+      return;
+    }
+
+    const payment: PendingPayment = {
+      plan,
+      reference: createReference(),
+      startedAt: Date.now(),
+    };
+    writePendingPayment(payment);
+    setPending(payment);
+    setDialog(null);
+    setNotice("");
+
+    if (isMobileUpiDevice()) {
+      window.location.href = buildUpiUri(plan, payment.reference);
+
+      // If no UPI app took over, fall back to the QR/UPI ID dialog.
+      const fallbackTimer = window.setTimeout(() => {
+        if (document.visibilityState === "visible") setDialog("qr");
+      }, 2_500);
+      const cancelFallback = () => window.clearTimeout(fallbackTimer);
+      document.addEventListener("visibilitychange", cancelFallback, {
+        once: true,
+      });
+      return;
+    }
+
+    setDialog("qr");
+  };
+
+  const closeDialog = () => {
+    clearPendingPayment();
+    setPending(null);
+    setDialog(null);
+  };
+
+  return (
+    <PaymentContext.Provider value={{ startPayment }}>
+      {children}
+      {dialog === "qr" && pending && (
+        <UpiPaymentDialog
+          payment={pending}
+          onClose={closeDialog}
+          onComplete={() => setDialog("complete")}
+        />
+      )}
+      {dialog === "complete" && pending && (
+        <PaymentCompleteDialog
+          payment={pending}
+          onClose={closeDialog}
+          onRetry={() => startPayment(pending.plan)}
+        />
+      )}
+      {notice && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-md items-start gap-3 rounded-2xl bg-black px-5 py-4 text-sm text-white shadow-xl"
+        >
+          <p className="flex-1">{notice}</p>
+          <button
+            type="button"
+            onClick={() => setNotice("")}
+            aria-label="Dismiss message"
+            className="shrink-0 rounded-md px-2 py-0.5 text-white/70 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          >
+            ×
+          </button>
+        </div>
+      )}
+    </PaymentContext.Provider>
+  );
+}
+
+function DialogShell({
+  titleId,
+  onClose,
+  children,
+}: {
+  titleId: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeRef.current?.focus();
+
+    const handleKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") onCloseRef.current();
+    };
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-4 sm:items-center"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-3xl bg-white p-6 text-left shadow-2xl md:p-7"
+      >
+        <button
+          ref={closeRef}
+          type="button"
+          onClick={onClose}
+          aria-label="Close payment dialog"
+          className="absolute right-4 top-4 inline-flex h-9 w-9 items-center justify-center rounded-full text-xl text-neutral-500 transition-colors hover:bg-black/5 hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#636B2F]"
+        >
+          ×
+        </button>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function UpiPaymentDialog({
+  payment,
+  onClose,
+  onComplete,
+}: {
+  payment: PendingPayment;
+  onClose: () => void;
+  onComplete: () => void;
+}) {
+  const [copied, setCopied] = useState(false);
+  const plan = SESSION[payment.plan];
+  const upiUri = buildUpiUri(payment.plan, payment.reference);
+
+  const copyUpiId = async () => {
+    try {
+      await navigator.clipboard.writeText(PAYMENT.upiId);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2_000);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  return (
+    <DialogShell titleId="upi-payment-title" onClose={onClose}>
+      <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#636B2F]">
+        UPI payment
+      </p>
+      <h2 id="upi-payment-title" className="mt-2 pr-8 text-2xl font-bold">
+        Pay {formatPrice(plan.price)} for {plan.name}
+      </h2>
+      <p className="mt-2 text-sm leading-relaxed text-neutral-600">
+        Scan this QR with Google Pay, PhonePe, Paytm, or any UPI app to pay
+        directly to our UPI account.
+      </p>
+
+      <div className="mt-5 flex flex-col items-center gap-3 rounded-2xl border border-black/10 bg-white p-5">
+        <QRCodeSVG
+          value={upiUri}
+          size={208}
+          level="M"
+          bgColor="#FFFFFF"
+          fgColor="#111111"
+          title={`UPI QR code for the ${plan.name} plan`}
+        />
+        <div className="flex w-full items-center justify-between gap-3 rounded-xl bg-[#F3EEE7] px-3.5 py-2.5">
+          <span className="truncate text-sm font-medium text-neutral-800">
+            {PAYMENT.upiId}
+          </span>
+          <button
+            type="button"
+            onClick={copyUpiId}
+            className="shrink-0 rounded-lg border border-[#636B2F]/40 px-3 py-1 text-xs font-semibold text-[#4c5523] transition-colors hover:bg-[#CFDBC2]/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#636B2F]"
+          >
+            {copied ? "Copied" : "Copy"}
+          </button>
+        </div>
+      </div>
+
+      <ol className="mt-5 space-y-1.5 text-sm text-neutral-700">
+        <li>1. Scan the QR or copy the UPI ID.</li>
+        <li>2. Enter {formatPrice(plan.price)} and complete the payment.</li>
+        <li>3. Enter your UPI PIN in your UPI app.</li>
+      </ol>
+
+      <a
+        href={upiUri}
+        className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-black px-5 py-3 font-semibold text-white transition-colors hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#636B2F]"
+      >
+        Open UPI app
+      </a>
+      <button
+        type="button"
+        onClick={onComplete}
+        className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-[#636B2F] px-5 py-3 font-semibold text-[#4c5523] transition-colors hover:bg-[#CFDBC2]/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#636B2F]"
+      >
+        I&apos;ve completed the payment
+      </button>
+    </DialogShell>
+  );
+}
+
+function PaymentCompleteDialog({
+  payment,
+  onClose,
+  onRetry,
+}: {
+  payment: PendingPayment;
+  onClose: () => void;
+  onRetry: () => void;
+}) {
+  const plan = SESSION[payment.plan];
+  const message = [
+    "Hello Drape, I have completed the payment for the Flutter session.",
+    `Plan: ${plan.name}`,
+    `Amount: ${formatPrice(plan.price)}`,
+    "Attaching my payment screenshot.",
+  ].join("\n");
+  const whatsappUrl = `https://wa.me/${PAYMENT.whatsappNumber}?text=${encodeURIComponent(message)}`;
+
+  return (
+    <DialogShell titleId="payment-complete-title" onClose={onClose}>
+      <span
+        aria-hidden="true"
+        className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#CFDBC2] text-2xl text-[#4c5523]"
+      >
+        ✓
+      </span>
+      <h2
+        id="payment-complete-title"
+        className="mt-4 pr-8 text-2xl font-bold"
+      >
+        Payment complete?
+      </h2>
+      <p className="mt-2 text-sm leading-relaxed text-neutral-700">
+        If you have completed the payment, send your payment screenshot to our
+        WhatsApp chat. We will verify it and share your session access.
+      </p>
+
+      <dl className="mt-5 space-y-2 rounded-2xl bg-[#F3EEE7] p-4 text-sm">
+        <div className="flex justify-between gap-3">
+          <dt className="text-neutral-600">Plan</dt>
+          <dd className="font-semibold">{plan.name}</dd>
+        </div>
+        <div className="flex justify-between gap-3">
+          <dt className="text-neutral-600">Amount</dt>
+          <dd className="font-semibold">{formatPrice(plan.price)}</dd>
+        </div>
+      </dl>
+
+
+      <a
+        href={whatsappUrl}
+        target="_blank"
+        rel="noreferrer"
+        onClick={onClose}
+        className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-[#25D366] px-5 py-3 text-center font-semibold text-white transition-colors hover:bg-[#1ebe5b] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#636B2F]"
+      >
+        Send payment screenshot on WhatsApp
+      </a>
+      <button
+        type="button"
+        onClick={onRetry}
+        className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-xl px-5 py-2.5 text-sm font-semibold text-neutral-600 transition-colors hover:bg-black/5 hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#636B2F]"
+      >
+        Payment failed? Try again
+      </button>
+    </DialogShell>
+  );
+}
+
+export function PayButton({
+  plan,
+  children,
+  className,
+}: {
+  plan: PlanKey;
+  children: ReactNode;
+  className: string;
+}) {
+  const { startPayment } = usePayment();
+
+  return (
+    <button
+      type="button"
+      onClick={() => startPayment(plan)}
+      className={`inline-flex min-h-12 items-center justify-center rounded-xl px-5 py-3 text-center font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#636B2F] ${className}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+
 export function PlanChoiceButton({
   plan,
   children,
@@ -63,12 +507,16 @@ export function PlanChoiceButton({
 
   const handleClick = () => {
     setSelectedPlan(plan);
+
     const reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
+
     document
-      .getElementById("register")
-      ?.scrollIntoView({ behavior: reducedMotion ? "instant" : "smooth" });
+      .getElementById("plans")
+      ?.scrollIntoView({
+        behavior: reducedMotion ? "instant" : "smooth",
+      });
   };
 
   return (
@@ -300,11 +748,6 @@ const emptyValues: RegistrationValues = {
   message: "",
 };
 
-function getPaymentLink(plan: PlanKey) {
-  const link = SESSION[plan].paymentLink;
-  return link.startsWith("#") || link.startsWith("REPLACE") ? null : link;
-}
-
 export function RegistrationForm() {
   const { selectedPlan, setSelectedPlan } = usePlanSelection();
   const [values, setValues] = useState(emptyValues);
@@ -358,8 +801,6 @@ export function RegistrationForm() {
     window.open(whatsappUrl, "_blank", "noopener,noreferrer");
     setStatus("WhatsApp is opening with your registration details.");
   };
-
-  const paymentLink = selectedPlan ? getPaymentLink(selectedPlan) : null;
 
   return (
     <div className="rounded-3xl border border-black/10 bg-white p-5 shadow-sm md:p-8">
@@ -515,82 +956,16 @@ export function RegistrationForm() {
           </p>
         )}
 
-        {selectedPlan &&
-          (paymentLink ? (
-            <a
-              href={paymentLink}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-[#636B2F] px-5 py-3 text-center font-semibold text-[#4c5523] transition-colors hover:bg-[#CFDBC2]/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#636B2F]"
-            >
-              Pay for {SESSION[selectedPlan].name}
-            </a>
-          ) : (
-            <p className="text-center text-sm text-neutral-500">
-              Payment link coming soon.
-            </p>
-          ))}
+        {selectedPlan && (
+          <PayButton
+            plan={selectedPlan}
+            className="border border-[#636B2F] text-[#4c5523] hover:bg-[#CFDBC2]/50"
+          >
+            Pay {formatPrice(SESSION[selectedPlan].price)} for{" "}
+            {SESSION[selectedPlan].name}
+          </PayButton>
+        )}
       </form>
     </div>
-  );
-}
-
-export function FaqAccordion() {
-  const [openFaq, setOpenFaq] = useState<number | null>(null);
-
-  return (
-    <section id="faq" className="scroll-mt-28 px-5 py-16 md:px-8 md:py-24">
-      <div className="mx-auto max-w-4xl">
-        <div className="mb-8 text-center">
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#636B2F]">
-            FAQs
-          </p>
-          <h2 className="mt-3 text-3xl font-bold md:text-4xl">
-            A few things to know
-          </h2>
-        </div>
-        <div className="space-y-3">
-          {FAQS.map((faq, index) => {
-            const isOpen = openFaq === index;
-            const questionId = `session-faq-question-${index}`;
-            const answerId = `session-faq-answer-${index}`;
-            return (
-              <article
-                key={faq.question}
-                className="overflow-hidden rounded-2xl border border-black/10 bg-white"
-              >
-                <h3>
-                  <button
-                    id={questionId}
-                    type="button"
-                    aria-expanded={isOpen}
-                    aria-controls={answerId}
-                    onClick={() => setOpenFaq(isOpen ? null : index)}
-                    className="flex min-h-14 w-full items-center justify-between gap-4 px-4 py-4 text-left font-semibold focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#636B2F] md:px-5"
-                  >
-                    {faq.question}
-                    <span
-                      aria-hidden="true"
-                      className="shrink-0 text-xl text-[#636B2F]"
-                    >
-                      {isOpen ? "−" : "+"}
-                    </span>
-                  </button>
-                </h3>
-                <div
-                  id={answerId}
-                  role="region"
-                  aria-labelledby={questionId}
-                  hidden={!isOpen}
-                  className="border-t border-black/8 px-4 py-4 text-sm leading-relaxed text-neutral-700 md:px-5"
-                >
-                  {faq.answer}
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      </div>
-    </section>
   );
 }

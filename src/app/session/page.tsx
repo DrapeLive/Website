@@ -12,12 +12,12 @@ export const metadata: Metadata = {
   title: "Flutter App Development Session",
   description: pageDescription,
   alternates: {
-    canonical: "https://drapelive.in/flutter-session",
+    canonical: "https://drapelive.in/session",
   },
   openGraph: {
     title: "Flutter App Development Session | Drape",
     description: pageDescription,
-    url: "https://drapelive.in/flutter-session",
+    url: "https://drapelive.in/session",
     siteName: "Drape",
     locale: "en_IN",
     type: "website",
@@ -31,19 +31,13 @@ export const metadata: Metadata = {
 
 const offer = (
   plan: (typeof SESSION)["basic"] | (typeof SESSION)["premium"],
-) => {
-  const paymentUrl = /^https?:\/\//i.test(plan.paymentLink)
-    ? plan.paymentLink
-    : undefined;
-
-  return {
-    "@type": "Offer",
-    name: plan.name,
-    price: plan.price,
-    priceCurrency: "INR",
-    ...(paymentUrl ? { url: paymentUrl } : {}),
-  };
-};
+) => ({
+  "@type": "Offer",
+  name: plan.name,
+  price: plan.price,
+  priceCurrency: "INR",
+  url: "https://drapelive.in/session#plans",
+});
 
 const courseSchema = {
   "@context": "https://schema.org",

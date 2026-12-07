@@ -3,7 +3,7 @@ export const SESSION = {
   startDate: "REPLACE_START_DATE",
   dailyTime: "REPLACE_DAILY_TIME",
   mode: "Live online (Google Meet)",
-  whatsappNumber: "91XXXXXXXXXX",
+  whatsappNumber: "919605123704",
   contactEmail: "REPLACE_EMAIL",
   refundPolicy: "REPLACE_REFUND_POLICY",
   basic: {
@@ -11,17 +11,25 @@ export const SESSION = {
     days: 5,
     price: 199,
     oldPrice: 349,
-    paymentLink: "#REPLACE_BASIC_PAYMENT_LINK",
   },
   premium: {
     name: "Premium",
     days: 10,
     price: 499,
     oldPrice: 999,
-    paymentLink: "#REPLACE_PREMIUM_PAYMENT_LINK",
     seats: 20,
   },
   seatsLeftPremium: 20,
+} as const;
+
+// Payments are collected directly through UPI (no payment gateway).
+// Replace upiId with the VPA registered in your own UPI app (for example
+// 9605123704@ybl or 9605123704@okaxis). Test with a small amount first.
+export const PAYMENT = {
+  upiId: "9605123704@upi",
+  payeeName: "Drape",
+  whatsappNumber: "919605123704",
+  whatsappDisplay: "+91 96051 23704",
 } as const;
 
 export type PlanKey = "basic" | "premium";
@@ -260,12 +268,6 @@ export const COMPARISON_ROWS = [
     basic: "Day-wise",
     premium: "Complete project",
   },
-  {
-    label: "Certificate",
-    basic: "Participation",
-    premium: "Completion + project",
-  },
-  { label: "Community", basic: "1 month", premium: "Lifetime access" },
   {
     label: "Seats",
     basic: "Open seats",

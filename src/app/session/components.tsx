@@ -8,10 +8,8 @@ import {
 import {
   Countdown,
   Curriculum,
-  FaqAccordion,
-  PlanChoiceButton,
-  PlanSelectionProvider,
-  RegistrationForm,
+  PayButton,
+  PaymentProvider,
 } from "./interactions";
 
 function SessionHero() {
@@ -30,18 +28,18 @@ function SessionHero() {
             Learn Dart and Flutter in live online sessions, and build practical apps with guidance.
           </p>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-            <PlanChoiceButton
+            <PayButton
               plan="premium"
               className="bg-black text-white hover:bg-neutral-800"
             >
               Join Premium
-            </PlanChoiceButton>
-            <PlanChoiceButton
+            </PayButton>
+            <PayButton
               plan="basic"
               className="border border-black/15 bg-white/70 text-black hover:bg-white"
             >
               Start with Basic
-            </PlanChoiceButton>
+            </PayButton>
           </div>
           <Countdown />
         </div>
@@ -166,7 +164,7 @@ function PlanCard({ plan, saving }: { plan: PlanKey; saving: number }) {
       )}
 
       <div className="mt-auto pt-7">
-        <PlanChoiceButton
+        <PayButton
           plan={plan}
           className={
             isPremium
@@ -174,8 +172,8 @@ function PlanCard({ plan, saving }: { plan: PlanKey; saving: number }) {
               : "border border-black/15 bg-white/70 text-black hover:bg-white"
           }
         >
-          {isPremium ? "Join Premium" : "Start with Basic"}
-        </PlanChoiceButton>
+          Join {config.name}
+        </PayButton>
       </div>
     </article>
   );
@@ -248,38 +246,6 @@ function ComparePlans() {
   );
 }
 
-function Registration() {
-  return (
-    <section
-      id="register"
-      className="scroll-mt-24 bg-[#CFDBC2]/45 px-5 py-16 md:px-8 md:py-24"
-    >
-      <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
-        <div className="lg:pt-6">
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[#636B2F]">
-            Register
-          </p>
-          <h2 className="mt-3 text-3xl font-bold md:text-4xl">
-            Take your next step with Flutter
-          </h2>
-          <p className="mt-4 leading-relaxed text-neutral-700">
-            Share your details and continue the registration conversation on
-            WhatsApp. No account or payment is collected on this page.
-          </p>
-          <p className="mt-4 text-sm font-medium text-neutral-700">
-            {SESSION.mode}
-          </p>
-          {SESSION.dailyTime.startsWith("REPLACE") ? null : (
-            <p className="mt-1 text-sm text-neutral-700">
-              Daily time: {SESSION.dailyTime}
-            </p>
-          )}
-        </div>
-        <RegistrationForm />
-      </div>
-    </section>
-  );
-}
 
 function FinalCallToAction() {
   return (
@@ -294,18 +260,18 @@ function FinalCallToAction() {
           </p>
         </div>
         <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-          <PlanChoiceButton
+          <PayButton
             plan="premium"
             className="bg-white text-black hover:bg-neutral-200 focus-visible:outline-white"
           >
             Join Premium
-          </PlanChoiceButton>
-          <PlanChoiceButton
+          </PayButton>
+          <PayButton
             plan="basic"
             className="border border-white/40 text-white hover:bg-white/10 focus-visible:outline-white"
           >
             Start with Basic
-          </PlanChoiceButton>
+          </PayButton>
         </div>
       </div>
     </section>
@@ -314,14 +280,12 @@ function FinalCallToAction() {
 
 export function SessionSections() {
   return (
-    <PlanSelectionProvider>
+    <PaymentProvider>
       <SessionHero />
       <PlanCards />
       <Curriculum />
       <ComparePlans />
-      <Registration />
-      <FaqAccordion />
       <FinalCallToAction />
-    </PlanSelectionProvider>
+    </PaymentProvider>
   );
 }
