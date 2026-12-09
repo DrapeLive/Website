@@ -13,5 +13,6 @@ export const projects: Project[] = [
     name: "Polisum Kallanum",
     hasPrivacyPage: true,
   },
+  { slug: "hp_game", name: "HP Game", hasPrivacyPage: true },
   { slug: "stockflow", name: "StockFlow", hasPrivacyPage: false },
 ];

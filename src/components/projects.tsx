@@ -110,6 +110,14 @@ const ProjectsSection: React.FC = () => {
             banner: "/projects/polisum_kallanum/banner.png",
             tag: "Game",
         },
+        {
+            title: "HP Game",
+            description:
+                "A little tabletop coin game — slide the coin, score points, and claim sections. Play a friend on the same device or take on the computer on Easy, Medium, or Hard.",
+            href: "/projects/hp_game",
+            banner: "/projects/hp_game/banner.png",
+            tag: "Game",
+        },
     ];
 
     return (
