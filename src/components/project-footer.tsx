@@ -1,15 +1,24 @@
 import React from "react";
 import Link from "next/link";
 import { projects } from "@/lib/projects";
+import { CONTACT_EMAIL } from "@/lib/site";
+import { ActionLink } from "./actionLink";
 
 export function ProjectFooter({ currentSlug }: { currentSlug: string }) {
   const otherProjects = projects.filter(
     (project) => project.slug !== currentSlug,
   );
+  const inquiryLink = currentSlug === "stockflow" || currentSlug === "omniledger"
+    ? "/contact?service=custom-software"
+    : "/contact";
 
   return (
     <footer className="bg-black text-white mt-20 px-5 md:px-0 py-10">
       <div className="max-w-4xl mx-auto flex flex-col gap-8">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-sage p-5 text-foreground">
+          <h2 className="text-xl font-bold">Have a similar project in mind?</h2>
+          <ActionLink href={inquiryLink}>Discuss your project</ActionLink>
+        </div>
         <div>
           <h2 className="text-xl font-bold mb-4">More from Drape</h2>
           <ul className="flex flex-wrap gap-x-6 gap-y-2">
@@ -43,10 +52,10 @@ export function ProjectFooter({ currentSlug }: { currentSlug: string }) {
             About Drape
           </Link>
           <a
-            href="mailto:drapelive@gmail.com"
+            href={`mailto:${CONTACT_EMAIL}`}
             className="hover:text-white transition-colors"
           >
-            drapelive@gmail.com
+            {CONTACT_EMAIL}
           </a>
         </nav>
       </div>

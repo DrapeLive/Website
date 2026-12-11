@@ -106,9 +106,9 @@ const OmniLedgerPage: React.FC = () => {
         },
         {
             icon: <IconCalculator size={32} className="text-black" />,
-            title: "No More Calculation Errors",
+            title: "Automatic Totals",
             description:
-                "Because the system computes every total itself, mistakes in addition or multiplication are eliminated completely.",
+                "The app calculates bill totals as items and quantities are entered, reducing the need for manual arithmetic.",
         },
         {
             icon: <IconFileText size={32} className="text-black" />,
@@ -200,14 +200,13 @@ const OmniLedgerPage: React.FC = () => {
                     <div className="space-y-16">
                         <section>
                             <h2 className="text-2xl md:text-3xl font-bold mb-4">
-                                About
+                                From paper bills to a digital record
                             </h2>
                             <p className="text-xl text-gray-700 leading-relaxed">
-                                Omni Ledger is a complete digital billing system
-                                designed specifically for shop owners and small
-                                businesses. It replaces the traditional
-                                pen-and-paper billing with a modern,
-                                simple-to-use platform that:
+                                Omni Ledger gives shop owners one place to manage
+                                products, create bills, and see which payments are
+                                outstanding. Staff can send a copy of a bill to
+                                the customer by SMS and look up the record later.
                             </p>
                             <ul className="space-y-3 mt-6">
                                 {capabilities.map((capability, index) => (

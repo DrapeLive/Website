@@ -1,130 +1,114 @@
 "use client";
-import React, { useState } from "react";
-import { NavLink } from "./navLink";
-import Image from "next/image";
-import { IconChevronRight, IconMenu2, IconX } from "@tabler/icons-react";
-import Link from "next/link";
-import { motion, AnimatePresence } from "motion/react";
 
-export const Header: React.FC = () => {
+import { useRef, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { IconChevronDown, IconMenu2, IconX } from "@tabler/icons-react";
+import { services } from "@/lib/services";
+import { ActionLink } from "./actionLink";
+
+const navigation = [
+  { href: "/#projects", label: "Projects" },
+  { href: "/#faq", label: "FAQs" },
+  { href: "/#about", label: "About" },
+];
+
+export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuToggle = useRef<HTMLButtonElement>(null);
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50">
-      <div className="max-w-7xl mx-auto px-4 md:px-0 bg-[#F3EEE7] py-6 flex items-center justify-between">
-        {/* Mobile: Hamburger left */}
-        <div className="flex md:hidden items-center">
-          <button
-            onClick={() => setMenuOpen((v) => !v)}
-            className="p-2 rounded-lg hover:bg-black/5 transition-colors"
-            aria-label="Toggle menu"
-            aria-expanded={menuOpen}
-            aria-controls="mobile-menu"
-          >
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.span
-                key={menuOpen ? "close" : "open"}
-                initial={{ opacity: 0, rotate: -90 }}
-                animate={{ opacity: 1, rotate: 0 }}
-                exit={{ opacity: 0, rotate: 90 }}
-                transition={{ duration: 0.15 }}
-                style={{ display: "flex" }}
-              >
-                {menuOpen ? <IconX size={22} /> : <IconMenu2 size={22} />}
-              </motion.span>
-            </AnimatePresence>
-          </button>
-        </div>
+    <header
+      className="fixed inset-x-0 top-0 z-50 border-b border-black/10 bg-background"
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && menuOpen) {
+          setMenuOpen(false);
+          menuToggle.current?.focus();
+        }
+      }}
+    >
+      <div className="mx-auto grid max-w-7xl grid-cols-[1fr_auto_1fr] items-center px-4 py-3 md:flex md:justify-between md:gap-4 md:px-8 md:py-4">
+        <button
+          ref={menuToggle}
+          type="button"
+          onClick={() => setMenuOpen(!menuOpen)}
+          className="grid size-11 place-items-center justify-self-start rounded-lg transition-colors hover:bg-black/5 md:hidden"
+          aria-label={menuOpen ? "Close menu" : "Open menu"}
+          aria-expanded={menuOpen}
+          aria-controls="mobile-menu"
+        >
+          {menuOpen ? <IconX size={22} aria-hidden="true" /> : <IconMenu2 size={22} aria-hidden="true" />}
+        </button>
 
-        {/* Logo — centered on mobile, left on desktop */}
-        <div className="absolute left-1/2 -translate-x-1/2 md:static md:translate-x-0">
-          <Link href="/" aria-label="Drape home">
-            <Image
-              src="/drape-logo.svg"
-              alt="Drape"
-              className="w-[30px] h-[30px] md:w-10 md:h-10"
-              width={40}
-              height={40}
-              priority
-            />
-          </Link>
-        </div>
+        <Link href="/" aria-label="Drape home" className="grid size-11 shrink-0 place-items-center rounded-lg" onClick={() => setMenuOpen(false)}>
+          <Image src="/drape-logo.svg" alt="" className="size-8 md:size-10" width={40} height={40} />
+        </Link>
 
-        {/* Desktop nav */}
-        <nav className="hidden md:flex items-center gap-8">
-          <NavLink href="/#services">Services</NavLink>
-          <NavLink href="/#projects">Projects</NavLink>
-          <NavLink href="/#faq">FAQs</NavLink>
-          <NavLink href="/#about">About</NavLink>
-          <Link
-            href="/contact"
-            className="cursor-pointer bg-black text-white px-3 h-9 rounded-lg hover:bg-gray-800 transition-colors flex items-center gap-2 text-lg"
+        <nav aria-label="Main navigation" className="hidden items-center gap-4 md:flex lg:gap-7">
+          <details
+            className="group relative"
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Escape" && event.currentTarget.open) {
+                event.currentTarget.open = false;
+                event.currentTarget.querySelector("summary")?.focus();
+              }
+            }}
           >
-            <span className="px-2">Contact Drape</span>
-            <span className="flex items-center h-9 border-l border-white/20 pl-2 justify-center">
-              <IconChevronRight size={18} />
-            </span>
-          </Link>
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-md px-2 text-lg hover:underline [&::-webkit-details-marker]:hidden">
+              Services <IconChevronDown size={16} aria-hidden="true" className="group-open:rotate-180" />
+            </summary>
+            <ul className="absolute left-0 top-full w-56 rounded-xl border border-black/15 bg-background p-2 shadow-lg">
+              {services.map(({ slug, name }) => (
+                <li key={slug}>
+                  <Link
+                    href={`/services/${slug}`}
+                    className="flex min-h-11 items-center rounded-md px-3 hover:bg-sage"
+                    onClick={(event) => {
+                      const details = event.currentTarget.closest("details");
+                      if (details) {
+                        details.open = false;
+                        details.querySelector("summary")?.focus();
+                      }
+                    }}
+                  >
+                    {name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </details>
+          {navigation.map(({ href, label }) => (
+            <Link key={href} href={href} className="flex min-h-11 items-center rounded-md px-2 text-lg hover:underline">{label}</Link>
+          ))}
         </nav>
 
-        {/* Mobile: Contact right */}
-        <div className="flex md:hidden items-center">
-          <Link
-            href="/contact"
-            className="cursor-pointer bg-black text-white px-3 h-8 rounded-lg hover:bg-gray-800 transition-colors flex items-center gap-1 text-sm"
-          >
-            <span className="px-1">Contact</span>
-            <span className="flex items-center h-8 border-l border-white/20 pl-1.5 justify-center">
-              <IconChevronRight size={14} />
-            </span>
-          </Link>
-        </div>
+        <ActionLink
+          href="/contact"
+          aria-label="Contact Drape"
+          className="justify-self-end"
+          compact
+          onClick={() => setMenuOpen(false)}
+        >
+          Contact<span className="hidden md:inline"> Drape</span>
+        </ActionLink>
       </div>
 
-      {/* Mobile dropdown */}
-      <AnimatePresence>
-        {menuOpen && (
-          <motion.div
-            id="mobile-menu"
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.3, ease: "easeInOut" }}
-            className="md:hidden overflow-hidden bg-[#F3EEE7] border-t border-b border-black/8"
-          >
-            <motion.div
-              initial={{ y: -8 }}
-              animate={{ y: 0 }}
-              exit={{ y: -8 }}
-              transition={{ duration: 0.25, ease: "easeOut" }}
-              className="px-5 py-4 flex flex-col"
-            >
-              {[
-                { href: "/#services", label: "Services" },
-                { href: "/#projects", label: "Projects" },
-                { href: "/#faq", label: "FAQs" },
-                { href: "/#about", label: "About" },
-              ].map(({ href, label }, i) => (
-                <motion.div
-                  key={href}
-                  initial={{ opacity: 0, x: -10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: i * 0.06, duration: 0.2 }}
-                >
-                  <Link
-                    href={href}
-                    onClick={() => setMenuOpen(false)}
-                    className="flex items-center justify-between py-3.5 text-base font-medium text-neutral-800 hover:text-black transition-colors border-b border-black/6 last:border-0"
-                  >
-                    {label}
-                    <IconChevronRight size={15} className="text-neutral-400" />
-                  </Link>
-                </motion.div>
-              ))}
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <nav id="mobile-menu" aria-label="Mobile navigation" hidden={!menuOpen} className="max-h-[calc(100dvh-4.25rem)] overflow-y-auto border-t border-black/10 px-5 pb-4 pt-2 md:hidden">
+        <Link href="/#services" onClick={() => setMenuOpen(false)} className="flex min-h-11 items-center font-bold hover:underline">Services</Link>
+        <ul className="border-b border-black/10 pb-2 pl-4">
+          {services.map(({ slug, name }) => (
+            <li key={slug}>
+              <Link href={`/services/${slug}`} onClick={() => setMenuOpen(false)} className="flex min-h-11 items-center hover:underline">{name}</Link>
+            </li>
+          ))}
+        </ul>
+        {navigation.map(({ href, label }) => (
+          <Link key={href} href={href} onClick={() => setMenuOpen(false)} className="flex min-h-11 items-center border-b border-black/10 hover:underline">{label}</Link>
+        ))}
+      </nav>
     </header>
   );
-};
+}

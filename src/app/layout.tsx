@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Alegreya, Alegreya_Sans } from "next/font/google";
+import { CampaignAttribution } from "@/components/campaignAttribution";
 import { JsonLd } from "@/components/json-ld";
 import { siteSchema } from "@/lib/schema";
+import { HOME_TITLE, SITE_DESCRIPTION, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const alegreya = Alegreya({
@@ -16,15 +19,14 @@ const alegreyaSans = Alegreya_Sans({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://drapelive.in"),
+  metadataBase: new URL(SITE_URL),
 
   title: {
-    default: "Drape — Software that defines YOU.",
+    default: `${HOME_TITLE} | Drape`,
     template: "%s | Drape",
   },
 
-  description:
-    "Drape is a software and app development company in Malappuram, Kerala. We build custom websites, mobile apps, and business software for growing businesses.",
+  description: SITE_DESCRIPTION,
 
   authors: [
     { name: "Fahad", url: "https://justfahad.me" },
@@ -48,35 +50,6 @@ export const metadata: Metadata = {
     follow: true,
   },
 
-  alternates: {
-    canonical: "/",
-  },
-
-  openGraph: {
-    title: "Drape — Software that defines YOU.",
-    description:
-      "Custom websites, mobile apps, and business software built by Drape in Malappuram, Kerala. We handle the tech so you can focus on your business.",
-    url: "/",
-    siteName: "Drape",
-    locale: "en_IN",
-    type: "website",
-    images: [
-      {
-        url: "https://drapelive.in/opengraph-image.jpg",
-        width: 1200,
-        height: 630,
-        alt: "Drape — Software Development Company in Malappuram, Kerala",
-      },
-    ],
-  },
-
-  twitter: {
-    card: "summary_large_image",
-    title: "Drape — Software that defines YOU.",
-    description:
-      "Custom websites, mobile apps, and business software built by Drape — a software development company in Malappuram, Kerala.",
-    images: ["https://drapelive.in/opengraph-image.jpg"],
-  },
 };
 
 export default function RootLayout({
@@ -96,6 +69,9 @@ export default function RootLayout({
           Skip to content
         </a>
         <JsonLd data={siteSchema} />
+        <Suspense fallback={null}>
+          <CampaignAttribution />
+        </Suspense>
         {children}
       </body>
     </html>

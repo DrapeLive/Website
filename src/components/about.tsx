@@ -1,52 +1,25 @@
-"use client";
-import React, { useState } from "react";
-import { motion, AnimatePresence } from "motion/react";
+import { ActionLink } from "./actionLink";
 
-const words = [" Websites", " Mobile Apps"];
-
-const About: React.FC = () => {
-  const [wordIndex, setWordIndex] = useState(0);
-
-  React.useEffect(() => {
-    const timer = setInterval(() => {
-      setWordIndex((prev) => (prev + 1) % words.length);
-    }, 2000);
-    return () => clearInterval(timer);
-  }, []);
-
+export default function About() {
   return (
-    <section id="about" className="px-5 md:px-0 py-20 md:py-32">
-      <div className="max-w-7xl mx-auto">
-        {/* Existing About header */}
-        <h2 className="text-center md:text-center mb-8 md:mb-12 font-bold text-5xl leading-12 lg:text-[64px]">
-          About Drape
-        </h2>
-
-        <div className="flex flex-col md:flex-row mb-[60px] items-center md:items-start gap-8">
-          <h3 className="md:w-1/2 text-2xl lg:text-[28px] md:leading-8 text-center md:text-left">
-            We build meaningful software with a focus on quality and consistency.
-          </h3>
-          <div className="md:w-1/2 text-4xl md:leading-8 md:text-[50px] text-center md:text-left">
-            <span>We build </span>
-            <span className="font-bold">
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.span
-                  key={words[wordIndex]}
-                  initial={{ y: "100%", opacity: 0 }}
-                  animate={{ y: "0%", opacity: 1 }}
-                  exit={{ y: "-100%", opacity: 0 }}
-                  transition={{ duration: 0.6, ease: "easeInOut" }}
-                  className="inline-block"
-                >
-                  {words[wordIndex]}
-                </motion.span>
-              </AnimatePresence>
-            </span>
-          </div>
+    <section id="about" className="px-5 py-10 md:px-8 md:py-16">
+      <div className="mx-auto grid max-w-7xl gap-7 rounded-2xl border border-black/15 bg-white/55 p-6 md:grid-cols-2 md:gap-10 md:p-10">
+        <div>
+          <h2 className="text-4xl font-bold leading-tight lg:text-5xl">Work directly with the team building your software</h2>
+          <p className="mt-4 max-w-lg text-lg leading-relaxed text-neutral-700">
+            Drape is a design and development team based in Malappuram, Kerala. We work remotely with clients worldwide and agree on how to share progress and review work across time zones.
+          </p>
+        </div>
+        <div>
+          <h3 className="text-2xl font-bold text-olive">How a project starts</h3>
+          <ol className="mt-3 list-decimal space-y-2 pl-5 text-lg text-neutral-700">
+            <li>Share the problem you want to solve and who needs the software.</li>
+            <li>Agree on the scope, priorities, and timeline with us.</li>
+            <li>Review the work with Drape as it takes shape.</li>
+          </ol>
+          <ActionLink href="/contact" className="mt-5">Discuss your project</ActionLink>
         </div>
       </div>
     </section>
   );
-};
-
-export default About;
+}

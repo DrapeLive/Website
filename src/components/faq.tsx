@@ -1,167 +1,52 @@
-"use client";
-
-import { useState } from "react";
-import { motion } from "motion/react";
+import { IconPlus } from "@tabler/icons-react";
+import { ActionLink } from "./actionLink";
 
 const faqs = [
   {
-    q: "What exactly does Drape build?",
-    a: "We are a website development company and IT company that builds websites, mobile apps (Android & iOS via Flutter), custom web apps with Django, and anything in between. If your business needs a digital presence — we handle it. We also take on custom solutions involving AI, business analytics dashboards, and more.",
-    tags: ["Website development", "App development", "Custom solutions"],
+    question: "What does Drape build?",
+    answer: "We build custom software for business operations, websites that help buyers understand your offer, and mobile apps for iOS and Android.",
   },
   {
-    q: "I'm a small business owner — do you work with people like me?",
-    a: "Absolutely. Most of our clients are small to medium businesses. We understand that you need quality work at a realistic budget — not enterprise pricing. Whether you need a simple landing page, an e-commerce store, or a mobile app to serve your customers, we'll scope something that works for you.",
-    tags: ["Small business", "SME-friendly"],
+    question: "Can you work with our team remotely?",
+    answer: "Yes. Our team is based in Kerala, India and works with businesses worldwide. We’ll agree on communication and review times that work across time zones.",
   },
   {
-    q: "How much does a website or app cost?",
-    a: "It depends on what you need. A clean, professional website starts at an affordable one-time price. Mobile app development varies based on features and complexity. We always discuss scope and budget upfront — no hidden surprises. You pay for the build; ongoing hosting or server costs (like a VPS) are your choice to manage separately.",
-    tags: ["Pricing", "Transparent"],
+    question: "How do you estimate cost and timing?",
+    answer: "We start with the problem, the people using the software, and the scope you need. From there we can discuss what belongs in the first release, estimate the work, and identify ongoing costs such as hosting.",
   },
   {
-    q: "What technologies do you use?",
-    a: "We work with React for web frontends, Django for robust backends, Flutter for cross-platform mobile apps (one codebase, both Android and iOS), and standard design tools for UI/UX. If your project needs AI integration or business analytics, we can build that too — we pick the right tool for your problem.",
-    tags: ["React", "Django", "Flutter", "AI"],
+    question: "Can you help with a specific workflow or an existing system?",
+    answer: "Tell us what your team uses today, what gets in the way, and what needs to connect. We can review what’s possible and discuss whether a new tool or an integration fits the job.",
   },
   {
-    q: "How long does it take to build a website or app?",
-    a: "A standard business website typically takes 1–3 weeks. A full mobile app or custom web application can take 4–10 weeks depending on the feature set. We'll give you a clear timeline before we start — and we stick to it.",
-    tags: ["Timeline", "Website development company in India"],
-  },
-  {
-    q: "Do you only work with clients in India?",
-    a: "We are a website development company based in India, which means competitive pricing for international clients too. We work with businesses anywhere — communication happens over Instagram DM or email, so location is never a barrier.",
-    tags: ["India", "Remote", "Global"],
-  },
-  {
-    q: "What if I need something very specific or unusual?",
-    a: "That's actually where we shine. Beyond standard websites and app development, we take on custom solutions — whether that's an internal business tool, an AI-powered feature, a business analytics dashboard, or an integration with your existing systems. Just describe what you need and we'll tell you if we can build it (we usually can).",
-    tags: ["Custom solution", "Business analytics", "AI"],
-  },
-  {
-    q: "How do I get started or reach out?",
-    a: "The easiest way is to send us a DM on Instagram or drop us an email. Tell us a bit about your business and what you're looking to build. We'll get back to you quickly, ask a few questions to understand your needs, and share a rough plan and quote — no commitment required.",
-    tags: ["Contact", "Instagram", "Email"],
+    question: "What should I include in my inquiry?",
+    answer: "A short description of your business, who will use the software, and what you want to improve is enough to start. Include any deadlines or constraints you already know.",
   },
 ];
 
-const FAQItem: React.FC<{
-  faq: (typeof faqs)[0];
-  index: number;
-  isOpen: boolean;
-  onToggle: () => void;
-}> = ({ faq, index, isOpen, onToggle }) => {
-  const buttonId = `faq-question-${index}`;
-  const panelId = `faq-answer-${index}`;
-
+export default function Faq() {
   return (
-    <div className="border border-neutral-800 rounded-xl mb-3 overflow-hidden">
-      <button
-        type="button"
-        id={buttonId}
-        aria-expanded={isOpen}
-        aria-controls={panelId}
-        onClick={onToggle}
-        className="w-full flex items-center justify-between px-5 py-4 text-left text-[15px] font-medium text-black hover:text-white hover:bg-neutral-800 transition-colors gap-3"
-      >
-        <span className="text-lg">{faq.q}</span>
-        <span
-          className={`flex-shrink-0 w-6 h-6 rounded-full border border-neutral-700 flex items-center justify-content-center text-neutral-500 text-lg leading-none transition-transform duration-300 ${
-            isOpen ? "rotate-45" : ""
-          }`}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          +
-        </span>
-      </button>
-
-      {/* Answers stay in the DOM so their text is crawlable and readable */}
-      <motion.div
-        id={panelId}
-        role="region"
-        aria-labelledby={buttonId}
-        aria-hidden={!isOpen}
-        initial={false}
-        animate={{ height: isOpen ? "auto" : 0, opacity: isOpen ? 1 : 0 }}
-        transition={{ duration: 0.35, ease: "easeInOut" }}
-        className="overflow-hidden"
-      >
-        <div className="px-5 py-2">
-          <p className="text-lg text-neutral-600 leading-relaxed mb-3">
-            {faq.a}
-          </p>
-        </div>
-      </motion.div>
-    </div>
-  );
-};
-
-const Faq: React.FC = () => {
-  const [openFaq, setOpenFaq] = useState<number | null>(null);
-
-  return (
-    <section id="faq" className="px-5 md:px-0 py-20 md:py-32">
-      <div className="max-w-7xl mx-auto ">
-        <div className="mb-10 text-center md:text-left">
-          <p className="text-center mb-2 text-lg font-medium text-[#636B2F]">
-            Got questions?
-          </p>
-          <h2 className="text-center text-3xl lg:text-4xl font-bold mb-3 w-full justify-center">
-            Frequently asked questions
-          </h2>
-          <p className="text-center text-gray-800 text-lg leading-relaxed">
-            Everything a small or growing business needs to know before reaching
-            out.
-          </p>
-        </div>
-
-        <div>
-          {faqs.map((faq, i) => (
-            <FAQItem
-              key={i}
-              faq={faq}
-              index={i}
-              isOpen={openFaq === i}
-              onToggle={() => setOpenFaq(openFaq === i ? null : i)}
-            />
+    <section id="faq" className="px-5 py-10 md:px-8 md:py-16">
+      <div className="mx-auto max-w-4xl">
+        <h2 className="mb-7 text-center text-4xl font-bold md:mb-10 lg:text-5xl">Frequently asked questions</h2>
+        <div className="space-y-3">
+          {faqs.map(({ question, answer }) => (
+            <details key={question} name="drape-faq" className="group rounded-xl border border-neutral-800">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-[11px] px-5 py-4 text-lg font-medium text-black transition-colors hover:bg-neutral-800 hover:text-white group-open:rounded-b-none [&::-webkit-details-marker]:hidden">
+                {question}
+                <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full border border-neutral-700 text-current motion-safe:transition-transform group-open:rotate-45">
+                  <IconPlus size={16} />
+                </span>
+              </summary>
+              <p className="px-5 pb-4 text-lg leading-relaxed text-neutral-700">{answer}</p>
+            </details>
           ))}
         </div>
-
-        {/* CTA */}
-        <div className="mt-10 p-6 rounded-2xl border border-neutral-800 bg-neutral-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
-          <div>
-            <p className="font-medium text-neutral-100 text-base">
-              Still have questions? Let&apos;s talk.
-            </p>
-            <p className="text-sm text-neutral-400 mt-0.5">
-              Reach out on Instagram or email — we reply fast.
-            </p>
-          </div>
-          <div className="flex gap-3 flex-shrink-0">
-            <a
-              href="https://instagram.com/drape.live"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-4 py-2 rounded-lg border border-neutral-700 text-sm font-medium  text-neutral-200 hover:bg-neutral-100 hover:text-neutral-800 transition-colors"
-            >
-              Instagram DM
-            </a>
-            <a
-              href="mailto:drapelive@gmail.com"
-              className="px-4 py-2 rounded-lg bg-neutral-900  text-white  text-sm font-medium hover:opacity-90 transition-opacity"
-            >
-              Send an email
-            </a>
-          </div>
+        <div className="mt-7 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-sage p-6">
+          <h3 className="text-2xl font-bold">Have a project in mind?</h3>
+          <ActionLink href="/contact">Discuss your project</ActionLink>
         </div>
       </div>
     </section>
   );
-};
-
-export default Faq;
+}

@@ -9,6 +9,8 @@
 @theme inline {
     --color-background: var(--background);
     --color-foreground: var(--foreground);
+    --color-sage: var(--tertiary);
+    --color-olive: #636b2f;
     --font-sans: var(--font-alegreya-sans);
     --font-mono: var(--font-geist-mono);
 }
@@ -29,4 +31,23 @@ h1 {
 
 html {
     scroll-behavior: smooth;
+}
+
+:where(a, button, summary, input, select, textarea):focus-visible {
+    outline: 2px solid #636b2f;
+    outline-offset: 3px;
+}
+
+footer :where(a, button):focus-visible {
+    outline-color: var(--tertiary);
+}
+
+.marketing-home :is(#main-content, section[id]) {
+    scroll-margin-top: 6rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
 }

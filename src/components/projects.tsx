@@ -26,7 +26,7 @@ const ProjectCard: React.FC<ProjectCardProps> = ({
                     {banner ? (
                         <Image
                             src={banner}
-                            alt={title}
+                            alt=""
                             width={600}
                             height={340}
                             sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
@@ -71,28 +71,28 @@ const ProjectCard: React.FC<ProjectCardProps> = ({
 const ProjectsSection: React.FC = () => {
     const projects = [
         {
+            title: "StockFlow",
+            description:
+                "B2B order and inventory management for apparel distributors. Field agents enter orders on mobile, while warehouse teams check stock, pack, and dispatch.",
+            href: "/projects/stockflow",
+            banner: "/projects/stockflow/stockflow-banner.jpg",
+            tag: "Business software",
+        },
+        {
+            title: "Omni Ledger",
+            description:
+                "Digital billing for shop owners. Retailers can manage products, create bills, track what’s been paid, and send bills to customers by SMS.",
+            href: "/projects/omniledger",
+            banner: "/projects/omniledger/logo.png",
+            tag: "Business app",
+        },
+        {
             title: "BlastOff",
             description:
                 "Casual infinite runner with vector graphics — dodge obstacles, collect stars, customize your rocket, and survive for high scores.",
             href: "/projects/blastoff",
             banner: "/projects/blastoff/blastoff-banner.png",
             tag: "Game",
-        },
-        {
-            title: "StockFlow",
-            description:
-                "Inventory management system designed to simplify stock tracking, optimize reorder points, and provide real-time insights for businesses of all sizes.",
-            href: "/projects/stockflow",
-            banner: "/projects/stockflow/stockflow-banner.jpg",
-            tag: "Web App",
-        },
-{
-            title: "Omni Ledger",
-            description:
-                "Digital billing system for shop owners and small businesses — manage products, create professional bills in seconds, track paid and unpaid bills, and deliver each bill to customers via SMS.",
-            href: "/projects/omniledger",
-            banner: "/projects/omniledger/logo.png",
-            tag: "App",
         },
         {
             title: "Paisa Book",
@@ -121,16 +121,16 @@ const ProjectsSection: React.FC = () => {
     ];
 
     return (
-        <section id="projects" className="px-5 md:px-0 py-20 md:py-32">
+        <section id="projects" className="px-5 py-10 md:px-8 md:py-16">
             <div className="max-w-7xl mx-auto">
-                <h2 className="text-center mb-12 md:mb-16 font-bold text-5xl lg:text-[64px]">
-                    Recent Projects
+                <h2 className="mb-7 text-center text-4xl font-bold md:mb-10 lg:text-5xl">
+                    Our work
                 </h2>
 
-                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8 items-start">
-                    {projects.map((project, index) => (
+                <div className="grid gap-6 md:grid-cols-2 md:gap-8 lg:grid-cols-3">
+                    {projects.map((project) => (
                         <ProjectCard
-                            key={index}
+                            key={project.href}
                             title={project.title}
                             description={project.description}
                             href={project.href}

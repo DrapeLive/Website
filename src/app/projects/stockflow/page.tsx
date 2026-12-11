@@ -14,19 +14,15 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { ProjectFooter } from "@/components/project-footer";
 import { breadcrumbSchema, softwareApplicationSchema } from "@/lib/schema";
 
+const projectDescription =
+  "StockFlow connects field sales, stock checks, and dispatch in a B2B order management system for apparel and textile distributors.";
+
 export const metadata: Metadata = {
-  title: "StockFlow — Inventory Management",
-  description:
-    "StockFlow is a real-time B2B order management system built by Drape — a software development company in India specialising in custom web and app development.",
-  keywords: [
-    "inventory management",
-    "web app",
-    "app development",
-    "software development company in india",
-  ],
+  title: "StockFlow — B2B Order and Inventory Management",
+  description: projectDescription,
   openGraph: {
     title: "StockFlow — B2B Order Management | Drape",
-    description: "Real-time inventory tracking built by Drape.",
+    description: projectDescription,
     url: "https://drapelive.in/projects/stockflow",
     siteName: "Drape",
     images: [
@@ -42,7 +38,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "StockFlow — B2B Order Management | Drape",
-    description: "Real-time inventory tracking built by Drape.",
+    description: projectDescription,
     images: ["https://drapelive.in/projects/stockflow/stockflow-banner.jpg"],
   },
   alternates: {
@@ -130,20 +126,20 @@ const StockFlowPage: React.FC = () => {
   const benefits = [
     {
       feature: "QR-based workflow",
-      benefit: "Eliminate errors, speed up item identification",
+      benefit: "Identify product variants by scanning their codes",
     },
     {
       feature: "Mobile-first design",
       benefit: "Agents can take orders directly from customers",
     },
-    { feature: "Real-time inventory", benefit: "Always know what's in stock" },
+    { feature: "Real-time inventory", benefit: "See available stock by variant and size" },
     {
       feature: "Integrated invoices",
       benefit: "Professional documentation for every order",
     },
     {
       feature: "Order tracking",
-      benefit: "Customer knows exactly where their order is",
+      benefit: "Follow orders from entry through packing and dispatch",
     },
   ];
 
@@ -208,14 +204,13 @@ const StockFlowPage: React.FC = () => {
 
           <div className="space-y-16">
             <section>
-              <h2 className="text-2xl md:text-3xl font-bold mb-4">About</h2>
+              <h2 className="text-2xl md:text-3xl font-bold mb-4">From field orders to warehouse dispatch</h2>
               <p className="text-xl text-gray-700 leading-relaxed">
-                Stock Flow is a comprehensive B2B order management platform
-                designed specifically for apparel and textile businesses. It
-                bridges the gap between warehouse inventory managers, field
-                sales agents, and retail customers—streamlining the entire
-                order-to-delivery workflow through a modern, mobile-first
-                interface.
+                Distributors need to check stock across sizes and variants while
+                field agents are with customers. With StockFlow, agents scan a
+                product code and enter the order on mobile. The warehouse team
+                can see the order, check availability, and record packing and
+                dispatch in the same system.
               </p>
             </section>
 

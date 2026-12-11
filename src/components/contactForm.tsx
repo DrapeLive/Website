@@ -1,317 +1,166 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import {
-  IconAlertCircle,
-  IconLoader2,
-  IconSend,
-} from "@tabler/icons-react";
-
-const REDIRECT_DELAY = 2200;
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { IconAlertCircle, IconCheck, IconLoader2, IconSend } from "@tabler/icons-react";
+import { CAMPAIGN_STORAGE_KEY, parseCampaign, readCampaign } from "@/lib/campaign";
+import { CONTACT_LIMITS, validateInquiry, type InquiryErrors } from "@/lib/contact";
+import { services, type Service } from "@/lib/services";
+import { CONTACT_EMAIL } from "@/lib/site";
+import { ActionLink } from "./actionLink";
 
 const inputClassName =
-  "w-full rounded-xl border border-black/15 bg-[#FAF8F5] px-4 py-3 text-base text-neutral-900 placeholder:text-neutral-400 transition-colors focus:border-black focus:outline-none focus:ring-2 focus:ring-black/10 disabled:cursor-not-allowed disabled:opacity-60";
+  "w-full rounded-xl border border-black/25 bg-[#faf8f5] px-4 py-3 text-base text-neutral-900 placeholder:text-neutral-600 aria-invalid:border-red-700 disabled:opacity-60";
 
 const labelClassName = "mb-2 block text-base font-semibold text-neutral-900";
 
-const ContactForm: React.FC = () => {
-  const router = useRouter();
-  const shouldReduceMotion = useReducedMotion();
+function campaignForSubmission() {
+  const params = new URLSearchParams(window.location.search);
+  const current = readCampaign((key) => params.get(key));
+  if (Object.keys(current).length) return current;
 
-  const [fullName, setFullName] = useState("");
-  const [contact, setContact] = useState("");
-  const [message, setMessage] = useState("");
+  try {
+    const stored = window.sessionStorage.getItem(CAMPAIGN_STORAGE_KEY);
+    return stored ? parseCampaign(JSON.parse(stored)) : {};
+  } catch {
+    return {};
+  }
+}
+
+export default function ContactForm({ service }: { service?: Service["slug"] }) {
+  const pending = useRef(false);
+  const confirmation = useRef<HTMLHeadingElement>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [errors, setErrors] = useState<InquiryErrors>({});
+  const [deliveryError, setDeliveryError] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
   useEffect(() => {
-    if (!submitted) return;
+    if (submitted) confirmation.current?.focus();
+  }, [submitted]);
 
-    const timeout = window.setTimeout(() => {
-      router.push("/");
-    }, REDIRECT_DELAY);
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending.current) return;
 
-    return () => window.clearTimeout(timeout);
-  }, [submitted, router]);
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const inquiry = {
+      fullName: String(data.get("fullName") ?? "").trim(),
+      contact: String(data.get("contact") ?? "").trim(),
+      message: String(data.get("message") ?? "").trim(),
+    };
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (loading) return;
-
-    setError(null);
-
-    const trimmedContact = contact.trim();
-    if (!trimmedContact) {
-      setError("Please add an email address or phone number so we can reply.");
-      return;
+    function showErrors(nextErrors: InquiryErrors) {
+      setErrors(nextErrors);
+      const firstField = Object.keys(nextErrors)[0];
+      if (firstField) {
+        const field = form.elements.namedItem(firstField);
+        if (field instanceof HTMLElement) requestAnimationFrame(() => field.focus());
+      }
     }
 
-    setLoading(true);
+    setDeliveryError("");
+    const validationErrors = validateInquiry(inquiry);
+    showErrors(validationErrors);
+    if (Object.keys(validationErrors).length) return;
 
+    pending.current = true;
+    setLoading(true);
     try {
       const response = await fetch("/api/contact", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          fullName: fullName.trim(),
-          contact: trimmedContact,
-          message: message.trim(),
+          ...inquiry,
+          service: data.get("service"),
+          website: data.get("website"),
+          campaign: campaignForSubmission(),
         }),
       });
-
-      let data: { message?: string } = {};
-      try {
-        data = await response.json();
-      } catch {
-        // Response body was empty or not JSON — fall back to a generic message.
+      if (response.ok) {
+        setSubmitted(true);
+      } else if (response.status === 400) {
+        const result: { errors?: InquiryErrors } = await response.json();
+        if (result.errors && Object.keys(result.errors).length) {
+          showErrors(result.errors);
+        } else {
+          setDeliveryError("We couldn’t send your message. Please try again.");
+        }
+      } else {
+        setDeliveryError("We couldn’t send your message. Please try again.");
       }
-
-      if (!response.ok) {
-        setError(data.message || "We couldn't send your message. Please try again.");
-        return;
-      }
-
-      setSubmitted(true);
-    } catch (err) {
-      console.error("Submission error:", err);
-      setError(
-        "Something went wrong. Please check your connection and try again.",
-      );
+    } catch {
+      setDeliveryError("We couldn’t reach the server. Check your connection and try again.");
     } finally {
+      pending.current = false;
       setLoading(false);
     }
-  };
+  }
 
   return (
-    <div className="mx-auto w-full max-w-xl rounded-2xl border border-black/5 bg-white p-6 shadow-[0_24px_70px_-40px_rgba(23,23,23,0.45)] sm:p-8 lg:mx-0">
-      <AnimatePresence mode="wait" initial={false}>
-        {submitted ? (
-          <motion.div
-            key="success"
-            role="status"
-            aria-live="polite"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="flex min-h-[440px] flex-col items-center justify-center px-2 text-center"
-          >
-            <motion.div
-              className="relative flex h-24 w-24 items-center justify-center"
-              initial={{ scale: 0.5, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ type: "spring", stiffness: 240, damping: 16 }}
-            >
-              <motion.span
-                aria-hidden="true"
-                className="absolute inset-0 rounded-full bg-[#CFDBC2]/60"
-                initial={{ scale: 0.6, opacity: 0 }}
-                animate={{ scale: 1.4, opacity: 0 }}
-                transition={{
-                  duration: shouldReduceMotion ? 0 : 1.2,
-                  delay: shouldReduceMotion ? 0 : 0.45,
-                  repeat: shouldReduceMotion ? 0 : 2,
-                  ease: "easeOut",
-                }}
-              />
-              <span className="relative flex h-24 w-24 items-center justify-center rounded-full bg-[#CFDBC2]">
-                <svg
-                  viewBox="0 0 52 52"
-                  className="h-11 w-11"
-                  fill="none"
-                  stroke="#171717"
-                  strokeWidth={3.5}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <motion.path
-                    d="M15 27.5 23 35.5 38 19"
-                    initial={{ pathLength: shouldReduceMotion ? 1 : 0 }}
-                    animate={{ pathLength: 1 }}
-                    transition={{
-                      duration: shouldReduceMotion ? 0 : 0.5,
-                      delay: shouldReduceMotion ? 0 : 0.25,
-                      ease: "easeOut",
-                    }}
-                  />
-                </svg>
-              </span>
-            </motion.div>
-
-            <motion.h2
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35, delay: 0.3 }}
-              className="mt-6 text-3xl font-bold"
-            >
-              Message sent!
-            </motion.h2>
-
-            <motion.p
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35, delay: 0.4 }}
-              className="mt-2 max-w-xs text-neutral-600"
-            >
-              Thanks for reaching out — we&apos;ll get back to you shortly.
-            </motion.p>
-
-            <motion.div
-              aria-hidden="true"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.3, delay: 0.5 }}
-              className="mt-8 h-1 w-44 overflow-hidden rounded-full bg-black/10"
-            >
-              <motion.div
-                className="h-full rounded-full bg-black"
-                initial={{ width: "0%" }}
-                animate={{ width: "100%" }}
-                transition={{
-                  duration: shouldReduceMotion ? 0 : 1.8,
-                  delay: shouldReduceMotion ? 0 : 0.4,
-                  ease: "linear",
-                }}
-              />
-            </motion.div>
-
-            <motion.p
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.3, delay: 0.6 }}
-              className="mt-3 text-sm text-neutral-500"
-            >
-              Taking you home…
-            </motion.p>
-          </motion.div>
-        ) : (
-          <motion.form
-            key="form"
-            onSubmit={handleSubmit}
-            noValidate
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.2 }}
-            className="space-y-5"
-          >
-            <div>
-              <h2 className="text-2xl font-bold">Send a message</h2>
-              <p className="mt-1 text-neutral-600">
-                Fill in the details below and we&apos;ll be in touch.
-              </p>
+    <div className="mx-auto w-full max-w-xl rounded-2xl border border-black/10 bg-white p-5 shadow-[0_24px_70px_-40px_rgba(23,23,23,0.45)] sm:p-8 lg:mx-0">
+      {submitted ? (
+        <div className="flex min-h-88 flex-col items-center justify-center text-center">
+          <span className="flex size-16 items-center justify-center rounded-full bg-sage" aria-hidden="true">
+            <IconCheck size={36} />
+          </span>
+          <h2 ref={confirmation} tabIndex={-1} className="mt-5 text-3xl font-bold">Message sent</h2>
+          <p className="mt-2 max-w-sm text-lg text-neutral-700">Thanks for sharing your project. We’ll reply using the contact details you provided.</p>
+          <ActionLink href="/#projects" variant="secondary" className="mt-6">Explore our work</ActionLink>
+        </div>
+      ) : (
+        <form action="/api/contact" method="post" onSubmit={handleSubmit} noValidate className="space-y-5" aria-labelledby="inquiry-heading" aria-busy={loading}>
+          <h2 id="inquiry-heading" className="text-2xl font-bold">Send a project inquiry</h2>
+          {deliveryError && (
+            <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800">
+              <IconAlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+              <div>{deliveryError} You can also <a href={`mailto:${CONTACT_EMAIL}`} className="font-bold underline">email Drape directly</a>.</div>
             </div>
+          )}
 
-            {error && (
-              <div
-                role="alert"
-                className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700"
-              >
-                <IconAlertCircle
-                  size={18}
-                  className="mt-0.5 shrink-0"
-                  aria-hidden="true"
-                />
-                <span>{error}</span>
-              </div>
-            )}
+          <div>
+            <label htmlFor="fullName" className={labelClassName}>Name <span className="font-normal text-neutral-600">(optional)</span></label>
+            <input id="fullName" name="fullName" autoComplete="name" maxLength={CONTACT_LIMITS.fullName} className={inputClassName} disabled={loading}
+              aria-invalid={Boolean(errors.fullName)} aria-describedby={errors.fullName ? "name-error" : undefined} />
+            {errors.fullName && <p id="name-error" className="mt-1 text-sm text-red-800">{errors.fullName}</p>}
+          </div>
 
-            <div>
-              <label htmlFor="fullName" className={labelClassName}>
-                Full name
-              </label>
-              <input
-                id="fullName"
-                name="fullName"
-                type="text"
-                autoComplete="name"
-                placeholder="Your name"
-                className={inputClassName}
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                disabled={loading}
-              />
-            </div>
+          <div>
+            <label htmlFor="contact" className={labelClassName}>Email address or phone number</label>
+            <input id="contact" name="contact" autoCapitalize="none" spellCheck={false} maxLength={CONTACT_LIMITS.contact}
+              className={inputClassName} required disabled={loading} aria-invalid={Boolean(errors.contact)}
+              aria-describedby={errors.contact ? "contact-error" : undefined} />
+            {errors.contact && <p id="contact-error" className="mt-1 text-sm text-red-800">{errors.contact}</p>}
+          </div>
 
-            <div>
-              <label htmlFor="contact" className={labelClassName}>
-                Contact number or email{" "}
-                <span className="text-red-500" aria-hidden="true">
-                  *
-                </span>
-              </label>
-              <input
-                id="contact"
-                name="contact"
-                type="text"
-                autoComplete="email"
-                placeholder="you@example.com or +91 98765 43210"
-                className={inputClassName}
-                value={contact}
-                onChange={(e) => setContact(e.target.value)}
-                required
-                aria-required="true"
-                disabled={loading}
-              />
-            </div>
+          <div>
+            <label htmlFor="service" className={labelClassName}>Service <span className="font-normal text-neutral-600">(optional)</span></label>
+            <select id="service" name="service" defaultValue={service ?? ""} className={inputClassName} disabled={loading}>
+              <option value="">Select a service</option>
+              {services.map(({ name, slug }) => <option key={slug} value={slug}>{name}</option>)}
+            </select>
+          </div>
 
-            <div>
-              <label htmlFor="message" className={labelClassName}>
-                Message
-              </label>
-              <textarea
-                id="message"
-                name="message"
-                rows={5}
-                placeholder="Tell us a little about your project…"
-                className={`${inputClassName} resize-y`}
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                disabled={loading}
-              />
-            </div>
+          <div>
+            <label htmlFor="message" className={labelClassName}>What would you like to build?</label>
+            <textarea id="message" name="message" rows={4} maxLength={CONTACT_LIMITS.message}
+              placeholder="Describe the problem, who will use it, and any timeline you have in mind."
+              className={`${inputClassName} resize-y`} required disabled={loading}
+              aria-invalid={Boolean(errors.message)} aria-describedby={errors.message ? "message-error" : undefined} />
+            {errors.message && <p id="message-error" className="mt-1 text-sm text-red-800">{errors.message}</p>}
+          </div>
 
-            <div className="flex flex-col-reverse gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
-              <Link
-                href="/"
-                className="text-center text-base font-medium text-neutral-600 underline-offset-4 transition-colors hover:text-black hover:underline"
-              >
-                Cancel
-              </Link>
-              <button
-                type="submit"
-                disabled={loading}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-black px-6 py-3 text-base font-medium text-white transition-colors hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
-              >
-                {loading ? (
-                  <>
-                    <IconLoader2
-                      size={18}
-                      className="animate-spin"
-                      aria-hidden="true"
-                    />
-                    Sending…
-                  </>
-                ) : (
-                  <>
-                    Send message
-                    <IconSend size={18} aria-hidden="true" />
-                  </>
-                )}
-              </button>
-            </div>
-          </motion.form>
-        )}
-      </AnimatePresence>
+          <div hidden>
+            <label htmlFor="website">Leave this field blank</label>
+            <input id="website" name="website" tabIndex={-1} autoComplete="off" />
+          </div>
+
+          <button type="submit" disabled={loading} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-black px-6 py-3 text-base font-medium text-white transition-colors hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">
+            {loading ? "Sending…" : "Send inquiry"}
+            {loading ? <IconLoader2 size={18} className="motion-safe:animate-spin" aria-hidden="true" /> : <IconSend size={18} aria-hidden="true" />}
+          </button>
+        </form>
+      )}
     </div>
   );
-};
-
-export default ContactForm;
+}

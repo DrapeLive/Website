@@ -1,84 +1,88 @@
 import { NextResponse } from "next/server";
 import nodemailer from "nodemailer";
+import { parseCampaign } from "@/lib/campaign";
+import { isEmail, validateInquiry } from "@/lib/contact";
+import { findService } from "@/lib/services";
 
-const MAX_FULL_NAME = 120;
-const MAX_CONTACT = 320;
-const MAX_MESSAGE = 5000;
+const deliveryError = "We couldn’t send your message. Please try again or email Drape directly.";
 
-function asTrimmedString(value: unknown, maxLength: number): string {
-  if (typeof value !== "string") return "";
-  return value.trim().slice(0, maxLength);
-}
-
-function stripNewlines(value: string): string {
-  return value.replace(/[\r\n]+/g, " ");
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
+function trimField(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
 }
 
 export async function POST(request: Request) {
   let body: unknown;
-
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json(
-      { message: "Invalid request body." },
-      { status: 400 },
-    );
+    return NextResponse.json({ message: "Invalid request body." }, { status: 400 });
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return NextResponse.json({ message: "Invalid request body." }, { status: 400 });
   }
 
-  const payload = (body ?? {}) as Record<string, unknown>;
-  const fullName = asTrimmedString(payload.fullName, MAX_FULL_NAME);
-  const contact = asTrimmedString(payload.contact, MAX_CONTACT);
-  const message = asTrimmedString(payload.message, MAX_MESSAGE);
-
-  if (!contact) {
-    return NextResponse.json(
-      { message: "Contact information (email or phone number) is required." },
-      { status: 400 },
-    );
+  const payload = body as Record<string, unknown>;
+  if (trimField(payload.website)) {
+    return NextResponse.json({ message: "Message received." });
   }
 
+  const inquiry = {
+    fullName: trimField(payload.fullName),
+    contact: trimField(payload.contact),
+    message: trimField(payload.message),
+  };
+  const errors = validateInquiry(inquiry);
+  if (Object.keys(errors).length) {
+    return NextResponse.json({ message: "Check the highlighted fields.", errors }, { status: 400 });
+  }
+
+  const { EMAIL_HOST, EMAIL_PORT, EMAIL_SECURE, EMAIL_USER, EMAIL_PASS, RECIPIENT_EMAIL } = process.env;
+  const port = Number(EMAIL_PORT || 587);
+  if (!EMAIL_HOST || !EMAIL_USER || !EMAIL_PASS || !RECIPIENT_EMAIL ||
+      !Number.isInteger(port) || port < 1 || port > 65535) {
+    console.error("Contact email configuration is missing or invalid.");
+    return NextResponse.json({ message: deliveryError }, { status: 503 });
+  }
+
+  const { fullName, contact, message } = inquiry;
+  const service = findService(payload.service);
+  const campaign = parseCampaign(payload.campaign);
   const transporter = nodemailer.createTransport({
-    host: process.env.EMAIL_HOST, // e.g., 'smtp.gmail.com'
-    port: parseInt(process.env.EMAIL_PORT || "587"), // e.g., 587 for TLS, 465 for SSL
-    secure: process.env.EMAIL_SECURE === "true", // Use 'true' if port is 465, 'false' if 587 or 25
-    auth: {
-      user: process.env.EMAIL_USER, // Your email address
-      pass: process.env.EMAIL_PASS, // Your email password or app-specific password
-    },
+    host: EMAIL_HOST,
+    port,
+    secure: EMAIL_SECURE === "true",
+    auth: { user: EMAIL_USER, pass: EMAIL_PASS },
+    connectionTimeout: 8000,
+    greetingTimeout: 8000,
+    socketTimeout: 10000,
   });
 
   try {
-    await transporter.sendMail({
-      from: process.env.EMAIL_USER, // Sender address
-      to: process.env.RECIPIENT_EMAIL, // Recipient address (where you want to receive inquiries)
-      subject: `New Contact Form Submission from ${stripNewlines(fullName) || "Anonymous"}`,
-      html: `
-        <p><strong>Full Name:</strong> ${escapeHtml(fullName) || "N/A"}</p>
-        <p><strong>Contact:</strong> ${escapeHtml(contact)}</p>
-        <p><strong>Message:</strong></p>
-        <p>${escapeHtml(message).replace(/\n/g, "<br />") || "N/A"}</p>
-      `,
+    const result = await transporter.sendMail({
+      from: EMAIL_USER,
+      to: RECIPIENT_EMAIL,
+      replyTo: isEmail(contact) ? { address: contact, name: "" } : undefined,
+      subject: service ? "New Drape inquiry — " + service.name : "New Drape project inquiry",
+      text: [
+        "Name: " + (fullName || "Not provided"),
+        "Contact: " + contact,
+        ...(service ? ["Service: " + service.name] : []),
+        ...Object.entries(campaign).map(([key, value]) => key + ": " + value),
+        "",
+        "Project description",
+        message,
+      ].join("\n"),
     });
-
-    return NextResponse.json(
-      { message: "Email sent successfully!" },
-      { status: 200 },
-    );
+    if (!result.accepted.length) {
+      throw new Error("SMTP did not accept the inquiry.");
+    }
+    if (result.rejected.length) console.error("Contact email was rejected by one or more recipients.");
+    return NextResponse.json({ message: "Message received." });
   } catch (error) {
-    console.error("Error sending email:", error);
-    return NextResponse.json(
-      { message: "Failed to send email." },
-      { status: 500 },
-    );
+    const code = error instanceof Error && "code" in error ? error.code : undefined;
+    console.error("Contact email delivery failed.", code);
+    return NextResponse.json({ message: deliveryError }, { status: 502 });
+  } finally {
+    transporter.close();
   }
 }

@@ -1,19 +1,16 @@
 import {
   CONTACT_EMAIL,
   ORGANIZATION_ID,
+  SITE_DESCRIPTION,
   SITE_NAME,
+  SITE_SOCIAL_IMAGE,
   SITE_URL,
   SOCIAL_LINKS,
   WEBSITE_ID,
 } from "./site";
+import { services, type Service } from "./services";
 
 type JsonLdNode = Record<string, unknown>;
-
-const areaServed = [
-  { "@type": "City", name: "Malappuram" },
-  { "@type": "State", name: "Kerala" },
-  { "@type": "Country", name: "India" },
-];
 
 const organization: JsonLdNode = {
   "@type": "Organization",
@@ -21,10 +18,9 @@ const organization: JsonLdNode = {
   name: SITE_NAME,
   url: SITE_URL,
   logo: `${SITE_URL}/web-app-manifest-512x512.png`,
-  image: `${SITE_URL}/opengraph-image.jpg`,
+  image: `${SITE_URL}${SITE_SOCIAL_IMAGE}`,
   email: CONTACT_EMAIL,
-  description:
-    "Drape is a software and app development company in Malappuram, Kerala. We build custom websites, mobile apps, and business software.",
+  description: SITE_DESCRIPTION,
   sameAs: SOCIAL_LINKS,
   address: {
     "@type": "PostalAddress",
@@ -32,7 +28,7 @@ const organization: JsonLdNode = {
     addressRegion: "Kerala",
     addressCountry: "IN",
   },
-  areaServed,
+  areaServed: "Worldwide",
 };
 
 const website: JsonLdNode = {
@@ -49,38 +45,32 @@ export const siteSchema: JsonLdNode = {
   "@graph": [organization, website],
 };
 
-const serviceDefinitions = [
-  {
-    name: "Website development",
-    description:
-      "Modern, responsive websites built for small and medium businesses.",
-  },
-  {
-    name: "Mobile app development",
-    description:
-      "Cross-platform mobile apps for Android and iOS built for performance and engagement.",
-  },
-  {
-    name: "Custom software",
-    description:
-      "Tailored management systems and internal tools built to fit how your business works.",
-  },
-];
+function serviceNode(service: Service): JsonLdNode {
+  const url = `${SITE_URL}/services/${service.slug}`;
+
+  return {
+    "@type": "Service",
+    "@id": `${url}#service`,
+    url,
+    name: service.name,
+    description: service.description,
+    provider: { "@id": ORGANIZATION_ID },
+    areaServed: "Worldwide",
+  };
+}
+
+export function serviceSchema(service: Service): JsonLdNode {
+  return { "@context": "https://schema.org", ...serviceNode(service) };
+}
 
 export const servicesSchema: JsonLdNode = {
   "@context": "https://schema.org",
   "@type": "ItemList",
   name: "Services offered by Drape",
-  itemListElement: serviceDefinitions.map((service, index) => ({
+  itemListElement: services.map((service, index) => ({
     "@type": "ListItem",
     position: index + 1,
-    item: {
-      "@type": "Service",
-      name: service.name,
-      description: service.description,
-      provider: { "@id": ORGANIZATION_ID },
-      areaServed,
-    },
+    item: serviceNode(service),
   })),
 };
 

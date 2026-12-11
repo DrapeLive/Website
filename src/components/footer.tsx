@@ -1,67 +1,43 @@
-import React from "react";
-import { IconMail } from "@tabler/icons-react";
 import Image from "next/image";
 import Link from "next/link";
+import { CONTACT_EMAIL, SOCIAL_LINKS } from "@/lib/site";
+import { services } from "@/lib/services";
 
-const Footer: React.FC = () => {
+export default function Footer() {
   return (
-    <footer className="bg-black text-white py-2 md:py-8">
-      <div className="container mx-auto px-6 flex items-center justify-center md:justify-between">
-        {/* Logo */}
-        <div className="md:flex items-center hidden">
-          <Image
-            src="/drape-logo-white.svg"
-            alt="Drape Logo"
-            width={40}
-            height={10}
-          />
-        </div>
+    <footer className="bg-black px-5 py-9 text-white md:px-8 md:py-12">
+      <div className="mx-auto max-w-7xl">
+        <div className="grid gap-7 min-[540px]:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <Link href="/" aria-label="Drape home" className="inline-flex min-h-11 items-center">
+              <Image src="/drape-logo-white.svg" alt="" width={40} height={40} />
+            </Link>
+            <p className="mt-2 text-neutral-300">Based in Kerala, India.<br />Working with businesses worldwide.</p>
+          </div>
 
-        <div className="flex flex-col items-center space-y-[15px]">
-          <nav className="flex justify-center items-center gap-6">
-            <Link
-              href="/#about"
-              className="text-white hover:text-gray-300 transition-colors text-lg duration-200"
-            >
-              About Drape
-            </Link>
-            <Link
-              href="/#services"
-              className="text-white hover:text-gray-300 transition-colors text-lg duration-200"
-            >
-              Services
-            </Link>
-            <Link
-              href="/#projects"
-              className="text-white hover:text-gray-300 transition-colors text-lg duration-200"
-            >
-              Projects
-            </Link>
-            <Link
-              href="/#team"
-              className="text-white hover:text-gray-300 transition-colors text-lg duration-200"
-            >
-              The Team
-            </Link>
+          <nav aria-label="Services" className="flex flex-col items-start">
+            <h2 className="text-lg font-bold">Services</h2>
+            {services.map(({ slug, name }) => (
+              <Link key={slug} href={`/services/${slug}`} className="flex min-h-11 items-center text-neutral-300 hover:text-white hover:underline">{name}</Link>
+            ))}
           </nav>
-          <a
-            href="mailto:drapelive@gmail.com"
-            className="text-gray-400 text-md md:text-lg hover:text-white transition-colors duration-200 flex items-center gap-2"
-          >
-            <IconMail className="w-5 h-5" />
-            drapelive@gmail.com
-          </a>
-          <div className="md:hidden">
-            <p className="text-gray-500 text-md">&copy; 2026 Drape</p>
+
+          <nav aria-label="Company" className="flex flex-col items-start">
+            <h2 className="text-lg font-bold">Company</h2>
+            <Link href="/#projects" className="flex min-h-11 items-center text-neutral-300 hover:text-white hover:underline">Our work</Link>
+            <Link href="/#about" className="flex min-h-11 items-center text-neutral-300 hover:text-white hover:underline">About Drape</Link>
+            <Link href="/#team" className="flex min-h-11 items-center text-neutral-300 hover:text-white hover:underline">The team</Link>
+          </nav>
+
+          <div className="flex min-w-0 flex-col items-start">
+            <h2 className="text-lg font-bold">Get in touch</h2>
+            <Link href="/contact" className="flex min-h-11 items-center text-neutral-300 hover:text-white hover:underline">Discuss your project</Link>
+            <a href={`mailto:${CONTACT_EMAIL}`} className="flex min-h-11 max-w-full items-center break-all text-neutral-300 hover:text-white hover:underline">{CONTACT_EMAIL}</a>
+            <a href={SOCIAL_LINKS[0]} className="flex min-h-11 items-center text-neutral-300 hover:text-white hover:underline">Instagram</a>
           </div>
         </div>
-
-        <div className="hidden md:flex flex-col items-end gap-2">
-          <p className="text-gray-500 text-md mt-[40px]">&copy; 2026 Drape</p>
-        </div>
+        <p className="mt-6 border-t border-white/15 pt-5 text-sm text-neutral-400">© {new Date().getFullYear()} Drape</p>
       </div>
     </footer>
   );
-};
-
-export default Footer;
+}
