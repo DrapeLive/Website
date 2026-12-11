@@ -6,7 +6,7 @@ const team = [
     name: "Mohammed Muflih",
     role: "App Developer · Web Developer",
     image: "/muflih-photo.png",
-    profile: "https://muflih.me/",
+    profile: "https://muflih.drapelive.in/",
   },
   {
     name: "Mohammed Fahad",

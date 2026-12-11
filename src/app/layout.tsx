@@ -30,7 +30,7 @@ export const metadata: Metadata = {
 
   authors: [
     { name: "Fahad", url: "https://justfahad.me" },
-    { name: "Muflih", url: "https://muflih.me" },
+    { name: "Muflih", url: "https://muflih.drapelive.in/" },
   ],
   creator: "Drape",
   publisher: "Drape",
