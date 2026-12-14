@@ -79,6 +79,14 @@ const ProjectsSection: React.FC = () => {
             tag: "Business software",
         },
         {
+            title: "Summit",
+            description:
+                "An offline-first student companion to track attendance, manage timetables, record duty leave, and keep track of syllabus coverage throughout the semester.",
+            href: "/projects/summit",
+            banner: "/projects/summit/summit_banner.jpg",
+            tag: "Education app",
+        },
+        {
             title: "Omni Ledger",
             description:
                 "Digital billing for shop owners. Retailers can manage products, create bills, track what’s been paid, and send bills to customers by SMS.",
