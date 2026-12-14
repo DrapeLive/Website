@@ -6,8 +6,8 @@ export const SITE_LOCALE = "en_IN";
 export const CONTACT_EMAIL = "drapelive@gmail.com";
 export const SOCIAL_LINKS = ["https://instagram.com/drape.live"];
 export const SITE_DESCRIPTION =
-  "Drape builds custom business software, websites, and mobile apps for businesses worldwide from Kerala, India.";
-export const HOME_TITLE = "Custom software for growing businesses";
+  "Drape builds websites, apps, and custom software to help small businesses handle enquiries, track orders, and replace manual workflows.";
+export const HOME_TITLE = "Websites, apps, and software for growing businesses";
 export const CONTACT_TITLE = "Discuss your project";
 export const CONTACT_DESCRIPTION =
   "Tell Drape about your custom software, website, or mobile app project. Work with our team remotely from wherever your business is based.";
